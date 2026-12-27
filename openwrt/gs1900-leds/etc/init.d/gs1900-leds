@@ -1,0 +1,15 @@
+#!/bin/sh /etc/rc.common
+START=95
+USE_PROCD=1
+
+start_service() {
+	/usr/sbin/gs1900-led apply
+}
+
+service_triggers() {
+	procd_add_reload_trigger "gs1900_leds"
+}
+
+reload_service() {
+	/usr/sbin/gs1900-led apply
+}

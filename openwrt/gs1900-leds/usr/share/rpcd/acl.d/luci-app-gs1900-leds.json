@@ -1,0 +1,11 @@
+{
+	"luci-app-gs1900-leds": {
+		"description": "Configure GS1900-8 A1 hardware and software port LEDs",
+		"read": {
+			"uci": [ "gs1900_leds" ]
+		},
+		"write": {
+			"uci": [ "gs1900_leds" ]
+		}
+	}
+}

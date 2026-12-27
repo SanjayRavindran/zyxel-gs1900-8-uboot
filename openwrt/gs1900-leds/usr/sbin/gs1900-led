@@ -1,0 +1,154 @@
+#!/bin/sh
+# ZyXEL GS1900-8 A1 hardware & software LED controller (RTL8380M debugfs + sysfs)
+LED_DIR="/sys/kernel/debug/rtl838x/led"
+SYS_LED="/sys/class/leds/green:sys"
+
+usage() {
+	cat <<USAGE
+Usage: gs1900-led <command>
+  apply                            Apply /etc/config/gs1900_leds
+  status                           Show LED registers, port modes, link state, and SYS LED
+  hw                               Restore all 8 port LEDs to hardware Link/Activity mode
+  off                              Turn off all 8 port LEDs
+  set <1..8|all> <hw|on|off|blink|blink_fast>
+                                   Set port LED mode (saves UCI & applies)
+  sys <on|off|blink|heartbeat>     Set green:sys LED trigger (saves UCI & applies)
+USAGE
+}
+
+mode_val() {
+	case "$1" in
+		on) echo "0x5" ;;
+		blink) echo "0x1" ;;
+		blink_fast) echo "0x3" ;;
+		*) echo "0x0" ;;
+	esac
+}
+
+apply_cfg() {
+	[ -d "$LED_DIR" ] || { echo "gs1900-led: $LED_DIR missing" >&2; exit 1; }
+	local enabled gmode glb mctrl msel pen
+	enabled=$(uci -q get gs1900_leds.main.enabled || echo 1)
+	[ "$enabled" = "0" ] && exit 0
+	gmode=$(uci -q get gs1900_leds.main.mode || echo hw)
+	glb=$(uci -q get gs1900_leds.main.led_glb_ctrl || echo 0x2f396a09)
+	mctrl=$(uci -q get gs1900_leds.main.led_mode_ctrl || echo 0x3e007dea)
+	msel=$(uci -q get gs1900_leds.main.led_mode_sel || echo 0x00000004)
+	pen=$(uci -q get gs1900_leds.main.led_p_en_ctrl || echo 0x0000ff00)
+
+	echo "$glb" > "$LED_DIR/led_glb_ctrl"
+	echo "$mctrl" > "$LED_DIR/led_mode_ctrl"
+	echo "$msel" > "$LED_DIR/led_mode_sel"
+	echo "$pen" > "$LED_DIR/led_p_en_ctrl"
+
+	local sw_mask=0
+	local idx=1
+	while [ "$idx" -le 8 ]; do
+		local sp pmode
+		sp=$(uci -q get "gs1900_leds.lan${idx}.port" || echo $((idx + 7)))
+		if [ "$gmode" = "off" ]; then
+			pmode="off"
+		elif [ "$gmode" = "hw" ]; then
+			pmode="hw"
+		else
+			pmode=$(uci -q get "gs1900_leds.lan${idx}.mode" || echo hw)
+		fi
+		local sp_fmt
+		sp_fmt=$(printf "%02d" "$sp")
+		if [ "$pmode" != "hw" ]; then
+			sw_mask=$((sw_mask | (1 << sp)))
+			echo "$(mode_val "$pmode")" > "$LED_DIR/led_sw_p_ctrl.${sp_fmt}"
+		else
+			echo "0x0" > "$LED_DIR/led_sw_p_ctrl.${sp_fmt}"
+		fi
+		idx=$((idx + 1))
+	done
+
+	printf "0x%08x\n" "$sw_mask" > "$LED_DIR/led0_sw_p_en_ctrl"
+	echo "0x00000000" > "$LED_DIR/led1_sw_p_en_ctrl"
+	echo "0x00000000" > "$LED_DIR/led2_sw_p_en_ctrl"
+	echo "1" > "$LED_DIR/led_sw_ctrl"
+}
+
+show_status() {
+	echo "=== Hardware LED Registers ==="
+	for r in led_glb_ctrl led_mode_ctrl led_mode_sel led_p_en_ctrl led0_sw_p_en_ctrl; do
+		printf "  %-20s %s\n" "$r:" "$(cat "$LED_DIR/$r" 2>/dev/null || echo n/a)"
+	done
+	echo "=== Global Mode: $(uci -q get gs1900_leds.main.mode || echo hw) ==="
+	echo "=== Port LEDs ==="
+	local idx=1
+	while [ "$idx" -le 8 ]; do
+		local sp pmode state swreg
+		sp=$(uci -q get "gs1900_leds.lan${idx}.port" || echo $((idx + 7)))
+		pmode=$(uci -q get "gs1900_leds.lan${idx}.mode" || echo hw)
+		state=$(cat "/sys/class/net/lan${idx}/operstate" 2>/dev/null || echo unknown)
+		swreg=$(cat "$LED_DIR/led_sw_p_ctrl.$(printf '%02d' "$sp")" 2>/dev/null || echo n/a)
+		printf "  lan%-2d (swp%02d)  mode=%-10s  sw=%s  link=%s\n" "$idx" "$sp" "$pmode" "$swreg" "$state"
+		idx=$((idx + 1))
+	done
+	echo "=== SYS LED (green:sys) ==="
+	echo "  brightness=$(cat "$SYS_LED/brightness" 2>/dev/null)  trigger=$(cat "$SYS_LED/trigger" 2>/dev/null)"
+}
+
+case "${1:-}" in
+	apply)
+		apply_cfg
+		;;
+	status)
+		show_status
+		;;
+	hw)
+		uci set gs1900_leds.main.mode='hw'
+		for i in 1 2 3 4 5 6 7 8; do uci set "gs1900_leds.lan${i}.mode=hw"; done
+		uci commit gs1900_leds
+		apply_cfg
+		;;
+	off)
+		uci set gs1900_leds.main.mode='off'
+		uci commit gs1900_leds
+		apply_cfg
+		;;
+	set)
+		target="${2:-}"; mode="${3:-}"
+		case "$mode" in
+			hw|on|off|blink|blink_fast) ;;
+			*) usage; exit 1 ;;
+		esac
+		if [ "$target" = "all" ]; then
+			if [ "$mode" = "hw" ]; then
+				uci set gs1900_leds.main.mode='hw'
+			elif [ "$mode" = "off" ]; then
+				uci set gs1900_leds.main.mode='off'
+			else
+				uci set gs1900_leds.main.mode='custom'
+			fi
+			for i in 1 2 3 4 5 6 7 8; do uci set "gs1900_leds.lan${i}.mode=$mode"; done
+		elif echo "$target" | grep -qE '^[1-8]$'; then
+			uci set gs1900_leds.main.mode='custom'
+			uci set "gs1900_leds.lan${target}.mode=$mode"
+		else
+			usage; exit 1
+		fi
+		uci commit gs1900_leds
+		apply_cfg
+		;;
+	sys)
+		sm="${2:-}"
+		case "$sm" in
+			on) trig="default-on"; br="1" ;;
+			off) trig="none"; br="0" ;;
+			blink) trig="timer"; br="" ;;
+			heartbeat) trig="heartbeat"; br="" ;;
+			*) usage; exit 1 ;;
+		esac
+		uci set system.led_sys.trigger="$trig"
+		uci commit system
+		echo "$trig" > "$SYS_LED/trigger"
+		[ -n "$br" ] && echo "$br" > "$SYS_LED/brightness"
+		;;
+	*)
+		usage
+		exit 1
+		;;
+esac

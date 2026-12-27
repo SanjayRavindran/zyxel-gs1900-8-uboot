@@ -20,7 +20,7 @@ Bare-metal recovery tooling, custom cold-booting **U-Boot `v2026.10` (`v3` Max-P
 | `RTL8231` #2 | MDIO GPIO expander (`gpio-1:00`, `gpiochip1`, 37 GPIOs `536–572`); `gpio-539` = `reset`, 36 spare |
 | Factory MAC Block | `10:7b:ef:e4:03:ba` – `10:7b:ef:e4:03:c2` (`ethaddr=10:7b:ef:e4:03:ba`) |
 | Live LAN IP | `192.168.1.92/24` (gw/DNS `192.168.1.1`, hostname `gs1900-8`) |
-| Bootloader | Custom U-Boot `v2026.10` (**`v3`**, `253,755 B`, `8,389 B` headroom under `mtd0`) |
+| Bootloader | Custom U-Boot `v2026.10` (**`v3.1`**, `253,755 B`, `8,389 B` headroom under `mtd0`, 1-LED/port init) |
 | OS | OpenWrt `25.12.7` (`r33553-be3d18fc70`, Linux `6.12.122`, `apk` package manager) |
 
 ## U-Boot v2.1 vs v3 Live Benchmarks
@@ -48,6 +48,7 @@ Bare-metal recovery tooling, custom cold-booting **U-Boot `v2026.10` (`v3` Max-P
 - [uboot/src/](uboot/src/) — Extracted board, SoC, driver, DTS, and defconfig sources for easy review
 - [scripts/tftp_recovery_server.py](scripts/tftp_recovery_server.py) — Standalone read-only Python RFC 1350 + `blksize`/`tsize` TFTP server
 - [scripts/ch341a_spi_health_check.py](scripts/ch341a_spi_health_check.py) — Finite-timeout `MX25L12835F` CH341A pin-contact & erase/write health check
+- [openwrt/gs1900-leds/](openwrt/gs1900-leds/) — OpenWrt `25.12.7` LED integration (UCI `/etc/config/gs1900_leds`, CLI `/usr/sbin/gs1900-led`, `procd` boot/reload service, LuCI **System → Port LEDs** view)
 - [backups/SHA256SUMS](backups/SHA256SUMS) — Checksums & env sources ([env1_v3.txt](backups/env1_v3.txt), [env2.txt](backups/env2.txt)); binary `.bin` dumps, `archive_20261227/`, and confidential `datasheet.pdf` stay strictly local via `.gitignore`
 - [skills/zyxel-gs1900-8-ops/SKILL.md](skills/zyxel-gs1900-8-ops/SKILL.md) — Reusable Antigravity operational skill
 
@@ -69,3 +70,15 @@ run tftp_restore
 tftpboot 0x81000000 gs1900-8-uboot.bin
 gs1900uboot 0x81000000 ${filesize}
 ```
+
+## OpenWrt LED Control (CLI & LuCI)
+
+- **LuCI:** `System → Port LEDs` (`lan1..lan8`: Hardware Link/Activity, Force On, Force Off, Blink Slow, Blink Fast) and `System → LED Configuration` (`green:sys`).
+- **CLI:**
+  ```sh
+  gs1900-led status
+  gs1900-led hw                 # all 8 ports hardware Link/Activity
+  gs1900-led off                # all 8 port LEDs off
+  gs1900-led set 4 blink        # override single port (1..8|all)
+  gs1900-led sys heartbeat      # green:sys trigger (on|off|blink|heartbeat)
+  ```

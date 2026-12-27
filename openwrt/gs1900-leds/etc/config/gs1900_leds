@@ -1,0 +1,41 @@
+
+config global 'main'
+	option enabled '1'
+	option mode 'custom'
+	option led_glb_ctrl '0x2f396a09'
+	option led_mode_ctrl '0x3e007dea'
+	option led_mode_sel '0x00000004'
+	option led_p_en_ctrl '0x0000ff00'
+
+config port 'lan1'
+	option port '8'
+	option mode 'hw'
+
+config port 'lan2'
+	option port '9'
+	option mode 'hw'
+
+config port 'lan3'
+	option port '10'
+	option mode 'hw'
+
+config port 'lan4'
+	option port '11'
+	option mode 'hw'
+
+config port 'lan5'
+	option port '12'
+	option mode 'hw'
+
+config port 'lan6'
+	option port '13'
+	option mode 'hw'
+
+config port 'lan7'
+	option port '14'
+	option mode 'hw'
+
+config port 'lan8'
+	option port '15'
+	option mode 'hw'
+

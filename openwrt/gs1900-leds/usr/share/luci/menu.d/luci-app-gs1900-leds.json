@@ -1,0 +1,14 @@
+{
+	"admin/system/gs1900-leds": {
+		"title": "Port LEDs",
+		"order": 62,
+		"action": {
+			"type": "view",
+			"path": "system/gs1900_leds"
+		},
+		"depends": {
+			"acl": [ "luci-app-gs1900-leds" ],
+			"uci": { "gs1900_leds": true }
+		}
+	}
+}

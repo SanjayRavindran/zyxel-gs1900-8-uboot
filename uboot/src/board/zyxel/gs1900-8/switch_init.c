@@ -220,6 +220,15 @@ void gs1900_switch_preinit(void)
 	writel(0x0000ff00, (void *)SMI_POLL_CTRL);
 	writel(readl((void *)SMI_GLB_CTRL) | 0x8000, (void *)SMI_GLB_CTRL);
 	writel(0x00000004, (void *)(SW_BASE + 0x003c));
+
+	/*
+	 * Initialize RTL8380M 1-LED/port hardware LED engine for GS1900-8 A1
+	 * (ports 8..15 -> front-panel LEDs 1..8; bit 15=0 keeps green:sys on GPIO0).
+	 */
+	writel(0x2f396a09, (void *)(SW_BASE + 0xa000)); /* LED_GLB_CTRL */
+	writel(0x3e007dea, (void *)(SW_BASE + 0xa004)); /* LED_MODE_CTRL */
+	writel(0x00000004, (void *)(SW_BASE + 0x1004)); /* LED_MODE_SEL */
+	writel(0x0000ff00, (void *)(SW_BASE + 0xa008)); /* LED_P_EN_CTRL */
 	if (fails)
 		printf("GS1900-8: int PHY init done WITH %d warnings\n", fails);
 	else

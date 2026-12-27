@@ -39,7 +39,7 @@ This GS1900-8 A1 had its `16 MiB` Macronix `MX25L12835F` SPI-NOR flash completel
 
 | Partition | Offset | Size | Purpose |
 |---|---|---|---|
-| `mtd0` | `0x000000` | `256 KiB` (`0x40000`) | `u-boot` (`u-boot-gs1900-8-v3-rom.bin`, `253,755 B`, `8,389 B` headroom) |
+| `mtd0` | `0x000000` | `256 KiB` (`0x40000`) | `u-boot` (`u-boot-gs1900-8-v3.1-rom.bin`, `253,755 B`, `8,389 B` headroom, 1-LED/port init) |
 | `mtd1` | `0x040000` | `64 KiB` (`0x10000`) | `u-boot-env` (`CONFIG_ENV_SIZE=0x400`, **1 KiB** matching stock `/etc/fw_env.config`) |
 | `mtd2` | `0x050000` | `64 KiB` (`0x10000`) | `u-boot-env2` (`mac_start` / `mac_end` factory MAC block) |
 | `mtd3` | `0x060000` | `1 MiB` (`0x100000`) | `jffs` (reserved) |
@@ -66,6 +66,10 @@ See [BUILD.md](../BUILD.md), [0001-zyxel-gs1900-8-v2026.10.patch](../uboot/0001-
 5. **Compiler & Boot Tuning (`configs/zyxel_gs1900_8_rom_defconfig`):**
    - Kept `-Os` for overall code (`253,755 B`; full `-O2` hit `274,371 B > mtd0`) + **`CONFIG_CC_OPTIMIZE_LIBS_FOR_SPEED=y`** (`-O2` for `zlib`/`gunzip`/`crc32`/`lzma`/`string`).
    - Set `CONFIG_BOOTDELAY=2`, `CONFIG_ENV_SPI_MAX_HZ=50000000`, `CONFIG_TFTP_WINDOWSIZE=1` (100% reliable `2.93 MiB/s`; `win=2` hit `4.6 MiB/s` interactively), `CONFIG_TFTP_TSIZE=y`, `CONFIG_CMD_TIME=y`, `CONFIG_CMD_MEMTEST=y`, `CONFIG_CMD_SF_TEST=y`.
+6. **Hardware 1-LED/Port Init (`v3.1`, `board/zyxel/gs1900-8/switch_init.c`):**
+   - Empirical chase & cable testing proved 2-LED/port mode gave stride 2 (`port 8→LED 7`, `port 7→LED 5`, `port 6→LED 3`).
+   - Baking `LED_GLB_CTRL=0x2f396a09`, `LED_MODE_CTRL=0x3e007dea`, `LED_MODE_SEL=0x00000004`, `LED_P_EN_CTRL=0x0000ff00` into `gs1900_switch_preinit()` aligns all 8 ports 1:1 from cold boot while keeping bit 15 = `0` (`green:sys` on `GPIO0`).
+   - Full OpenWrt runtime integration lives under [openwrt/gs1900-leds/](../openwrt/gs1900-leds/) (`gs1900-led` CLI, `procd` boot/reload service, LuCI **System → Port LEDs** view, `system.led_sys`, and `/etc/sysupgrade.conf` persistence).
 
 ## 4. Verified Live Benchmarks (v2.1 vs v3)
 
