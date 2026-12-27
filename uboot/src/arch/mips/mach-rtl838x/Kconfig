@@ -1,0 +1,39 @@
+menu "Realtek RTL838x platforms"
+	depends on ARCH_RTL838X
+
+config SYS_SOC
+	default "rtl838x"
+
+config SYS_MALLOC_F_LEN
+	default 0x2000
+
+config SYS_DCACHE_SIZE
+	default 16384
+
+config SYS_DCACHE_LINE_SIZE
+	default 16
+
+config SYS_ICACHE_SIZE
+	default 16384
+
+config SYS_ICACHE_LINE_SIZE
+	default 16
+
+config TEXT_BASE
+	default 0x80100000
+
+choice
+	prompt "Board select"
+
+config TARGET_HPE_JG926A
+	bool "HPE 1920-24G-PoE+ 370W (JG926A), RTL8382M, chain-loaded from H3C BootWare"
+
+config TARGET_ZYXEL_GS1900_8
+	bool "Zyxel GS1900-8 (RTL8380M)"
+
+endchoice
+
+source "board/hpe/jg926a/Kconfig"
+source "board/zyxel/gs1900-8/Kconfig"
+
+endmenu

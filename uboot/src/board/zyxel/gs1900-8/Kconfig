@@ -1,0 +1,12 @@
+if TARGET_ZYXEL_GS1900_8
+
+config SYS_BOARD
+	default "gs1900-8"
+
+config SYS_VENDOR
+	default "zyxel"
+
+config SYS_CONFIG_NAME
+	default "zyxel-gs1900-8"
+
+endif

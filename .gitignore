@@ -1,0 +1,24 @@
+# Confidential vendor datasheets (keep strictly local)
+datasheet.pdf
+*.pdf
+
+# Large firmware/flash binary blobs & local archives (keep strictly local)
+backups/*.bin
+backups/archive_20261227/
+backups/env1_v2.txt
+*.bin
+*.img
+
+# Local workspace IDE/agent mirrors (canonical skill lives in skills/)
+.agents/
+
+# Logs, caches, and build artifacts
+*.log
+*.o
+*.a
+*.su
+*.cmd
+*.pyc
+__pycache__/
+.DS_Store
+Thumbs.db

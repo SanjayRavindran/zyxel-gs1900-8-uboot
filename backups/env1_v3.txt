@@ -1,0 +1,15 @@
+altbootcmd=run recovery
+baudrate=115200
+bootcmd=if gs1900boot; then true; else run recovery; fi
+bootdelay=2
+bootlimit=3
+ethaddr=10:7b:ef:e4:03:ba
+ipaddr=192.168.1.92
+netmask=255.255.255.0
+netretry=no
+recovery=echo '*** GS1900-8 RECOVERY ***'; mw.l 0xbf00ff80 0; mw.l 0xbf00ff84 0; if run tftp_boot; then true; else echo 'TFTP failed. Shell ready.'; fi
+recovery_file=gs1900-8-recovery.bin
+serverip=192.168.1.15
+sysupgrade_file=gs1900-8-sysupgrade.bin
+tftp_boot=tftpboot 0x82000000 ${recovery_file} && gs1900bootm 0x82000000
+tftp_restore=tftpboot 0x81000000 ${sysupgrade_file} && gs1900restore 0x81000000 ${filesize} && gs1900boot

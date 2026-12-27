@@ -1,0 +1,24 @@
+GNU GENERAL PUBLIC LICENSE
+Version 2, June 1991
+
+This repository contains board support, drivers, patches, and tooling for
+U-Boot v2026.10 targeting the ZyXEL GS1900-8 A1 (Realtek RTL8380M).
+
+All U-Boot patches and source files under uboot/ are licensed under:
+    SPDX-License-Identifier: GPL-2.0-or-later
+
+Copyright (C) 2026 Sanjay Ravindran
+And respective upstream U-Boot contributors (see upstream COPYING).
+
+This program is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation; either version 2 of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more
+details.
+
+Full text of the GNU General Public License version 2 is available at:
+https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt

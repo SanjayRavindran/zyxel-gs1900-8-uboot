@@ -1,0 +1,3 @@
+mac_start=10:7b:ef:e4:03:ba
+mac_end=10:7b:ef:e4:03:c2
+model=GS1900-8
